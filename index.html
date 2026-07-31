@@ -38,10 +38,22 @@
       padding: 28px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(99, 102, 241, 0.1);
       text-align: center;
-      overflow: hidden;
+      transition: max-width 0.3s ease;
     }
+    
+    /* Desktop Breitbild-Layout */
+    @media (min-width: 768px) {
+      .container { max-width: 850px; }
+      .desktop-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        text-align: left;
+      }
+    }
+
     h1 { font-size: 1.5rem; margin-bottom: 24px; background: linear-gradient(135deg, #fff, var(--accent-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .card-section { display: flex; flex-direction: column; gap: 16px; transition: transform 0.3s ease, opacity 0.3s ease; }
+    .card-section { display: flex; flex-direction: column; gap: 16px; }
     .btn {
       background: linear-gradient(135deg, var(--accent-glow), var(--accent-cyan));
       border: none;
@@ -76,44 +88,73 @@
       text-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
       margin: 10px 0;
     }
+    
+    /* QR Code Fix */
+    #qrcode-wrapper { display: flex; justify-content: center; margin-top: 10px; }
+    #qrcode {
+      padding: 12px;
+      background: white;
+      border-radius: 16px;
+      display: inline-block;
+      line-height: 0;
+    }
+    #qrcode img, #qrcode canvas { display: block !important; margin: 0 auto; }
+
     .drop-zone {
       border: 2px dashed rgba(255, 255, 255, 0.2);
       border-radius: 16px;
-      padding: 30px 15px;
+      padding: 25px 15px;
       cursor: pointer;
       transition: 0.3s;
-      margin-top: 15px;
+      text-align: center;
     }
     .drop-zone:hover { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.05); }
     .hidden { display: none !important; }
     .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; background: rgba(255,255,255,0.08); margin-bottom: 12px; }
-    .file-item {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 14px;
-      border-radius: 12px;
+    
+    /* Feed & Nachrichten */
+    .feed-container {
+      max-height: 380px;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 12px;
+      padding-right: 4px;
+    }
+    .feed-container::-webkit-scrollbar { width: 6px; }
+    .feed-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+    .feed-item {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px 14px;
+      border-radius: 12px;
       font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       position: relative;
     }
-    .file-item img { max-width: 100%; height: auto; border-radius: 8px; margin-top: 8px; border: 1px solid rgba(255, 255, 255, 0.1); }
-    .file-item a { color: var(--accent-cyan); text-decoration: none; font-weight: 600; text-align: right; margin-top: 8px; display: inline-block; }
-    .progress-container { width: 100%; background-color: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; height: 10px; }
-    .progress-bar { height: 100%; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-glow)); width: 0%; transition: width 0.1s ease; }
-    .file-item-info { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.8rem; }
-    #qrcode { display: inline-block; padding: 10px; background: white; border-radius: 12px; margin-top: 10px; }
+    .feed-item img { max-width: 100%; height: auto; border-radius: 8px; margin-top: 8px; }
+    .feed-item a { color: var(--accent-cyan); text-decoration: none; font-weight: 600; display: inline-block; margin-top: 6px; }
     
-    /* Clipboard Sharing Section */
-    #clipboard-share {
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 16px;
-      margin-top: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .chat-msg { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .chat-msg.sent { border-left: 3px solid var(--accent-cyan); }
+    .chat-msg.received { border-left: 3px solid var(--accent-glow); }
+    .chat-header { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+    .chat-body { word-break: break-word; font-size: 0.95rem; white-space: pre-wrap; margin-top: 2px; }
+    
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: white;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
     }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.25); }
+
+    .progress-container { width: 100%; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; height: 8px; margin-top: 6px; }
+    .progress-bar { height: 100%; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-glow)); width: 0%; transition: width 0.1s ease; }
+    
     #clipboard-input {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -124,20 +165,8 @@
       width: 100%;
       outline: none;
       resize: none;
+      height: 70px;
     }
-    #received-text-container {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 14px;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 10px;
-      text-align: left;
-    }
-    #received-text { font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--accent-cyan); }
-    .copy-btn { padding: 8px; font-size: 0.8rem; background: rgba(255, 255, 255, 0.1); color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; align-self: flex-end; }
-    .copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
   </style>
 </head>
 <body>
@@ -158,34 +187,35 @@
     <div class="status-badge">Warte auf Verbindung...</div>
     <p style="font-size: 0.9rem; opacity: 0.8;">Code/QR scannen auf dem anderen Gerät:</p>
     <div id="display-code" class="code-display">------</div>
-    <div id="qrcode"></div>
+    <div id="qrcode-wrapper">
+      <div id="qrcode"></div>
+    </div>
   </div>
 
   <!-- Transfer Screen -->
-  <div id="transfer-screen" class="card-section hidden">
-    <div class="status-badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">🟢 Direkt verbunden</div>
+  <div id="transfer-screen" class="hidden">
+    <div class="status-badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981; margin-bottom: 16px;">🟢 Direkt verbunden</div>
     
-    <div class="drop-zone" onclick="document.getElementById('file-input').click()">
-      📁 Klicken zum Auswählen<br>
-      <span style="font-size: 0.75rem; opacity: 0.6;">Fotos, Videos, Dateien</span>
-      <input type="file" id="file-input" class="hidden" onchange="sendFile(this.files[0])">
-    </div>
+    <div class="desktop-grid">
+      <!-- Linke Spalte: Actions (Senden) -->
+      <div class="card-section">
+        <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+          📁 Datei auswählen<br>
+          <span style="font-size: 0.75rem; opacity: 0.6;">Fotos, Videos, Dokumente</span>
+          <input type="file" id="file-input" class="hidden" onchange="sendFile(this.files[0])">
+        </div>
 
-    <!-- Live File List -->
-    <div id="file-list"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <textarea id="clipboard-input" placeholder="Text oder Link eingeben..."></textarea>
+          <button class="btn" onclick="sendText()">Text senden 💬</button>
+        </div>
+      </div>
 
-    <!-- Received Text Container (Hidden until text is received) -->
-    <div id="received-text-container" class="hidden">
-      <div style="font-size: 0.8rem; color: var(--text-muted);">Empfangener Text:</div>
-      <div id="received-text"></div>
-      <button class="copy-btn" onclick="copyReceivedText()">📋 Kopieren</button>
-    </div>
-
-    <!-- Clipboard Sharing Section -->
-    <div id="clipboard-share">
-      <div style="font-size: 0.9rem; font-weight: 600;">Text teilen:</div>
-      <textarea id="clipboard-input" placeholder="Text oder Link hier einfügen..."></textarea>
-      <button class="btn" onclick="sendText()">Senden</button>
+      <!-- Rechte Spalte: Verlauf & Empfangene Dateien/Nachrichten -->
+      <div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600;">Aktivitäten & Chat:</div>
+        <div id="feed" class="feed-container"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -193,22 +223,24 @@
 <script>
   let peer = null;
   let conn = null;
-  const CHUNK_SIZE = 64 * 1024; // 64KB per chunk
-  const receivingFiles = {}; // Store chunks for incoming files
+  const CHUNK_SIZE = 64 * 1024;
+  const receivingFiles = {};
 
   function initHost() {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     document.getElementById('display-code').innerText = code;
     showScreen('wait-screen');
 
-    // Generate QR Code
     const qrDiv = document.getElementById("qrcode");
     qrDiv.innerHTML = "";
-    new QRCode(qrDiv, code);
+    new QRCode(qrDiv, {
+      text: code,
+      width: 160,
+      height: 160,
+      correctLevel: QRCode.CorrectLevel.H
+    });
 
     peer = new Peer('airshare-' + code);
-    
-    peer.on('open', () => console.log('Host bereit mit Code:', code));
     peer.on('connection', (c) => {
       conn = c;
       setupConnection();
@@ -227,13 +259,11 @@
   }
 
   function setupConnection() {
-    conn.on('open', () => {
-      showScreen('transfer-screen');
-    });
+    conn.on('open', () => showScreen('transfer-screen'));
 
     conn.on('data', (data) => {
       if (data.type === 'file-start') {
-        const fileId = data.fileName + Date.now();
+        const fileId = 'file-' + Date.now();
         receivingFiles[fileId] = {
           name: data.fileName,
           type: data.fileType,
@@ -242,7 +272,7 @@
           receivedBytes: 0,
           startTime: Date.now(),
         };
-        addFileToList(fileId);
+        addFileToFeed(fileId);
       } else if (data.type === 'file-chunk') {
         const fileId = Object.keys(receivingFiles).find(id => receivingFiles[id].name === data.fileName);
         if (fileId) {
@@ -252,11 +282,9 @@
         }
       } else if (data.type === 'file-end') {
         const fileId = Object.keys(receivingFiles).find(id => receivingFiles[id].name === data.fileName);
-        if (fileId) {
-          completeFileTransfer(fileId);
-        }
+        if (fileId) completeFileTransfer(fileId);
       } else if (data.type === 'text') {
-        showReceivedText(data.content);
+        addTextToFeed(data.content, false);
       }
     });
   }
@@ -264,7 +292,6 @@
   function sendFile(file) {
     if (!file || !conn) return;
 
-    // Send file metadata
     conn.send({
       type: 'file-start',
       fileName: file.name,
@@ -272,31 +299,23 @@
       fileSize: file.size,
     });
 
-    // Send chunks
     const reader = new FileReader();
     let currentChunk = 0;
     
     function readNextChunk() {
       const start = currentChunk * CHUNK_SIZE;
       const end = Math.min(file.size, start + CHUNK_SIZE);
-      const chunk = file.slice(start, end);
-      reader.readAsArrayBuffer(chunk);
+      reader.readAsArrayBuffer(file.slice(start, end));
     }
 
     reader.onload = (e) => {
-      conn.send({
-        type: 'file-chunk',
-        fileName: file.name,
-        index: currentChunk,
-        buffer: e.target.result,
-      });
-
+      conn.send({ type: 'file-chunk', fileName: file.name, buffer: e.target.result });
       currentChunk++;
       if (currentChunk * CHUNK_SIZE < file.size) {
         readNextChunk();
       } else {
         conn.send({ type: 'file-end', fileName: file.name });
-        addFileToList('sent-' + file.name + Date.now(), file.name, file.type);
+        addSentFileToFeed(file.name);
       }
     };
 
@@ -304,45 +323,62 @@
   }
 
   function sendText() {
-    const textInput = document.getElementById('clipboard-input');
-    const textValue = textInput.value.trim();
-    if (!textValue || !conn) return;
+    const input = document.getElementById('clipboard-input');
+    const val = input.value.trim();
+    if (!val || !conn) return;
 
-    conn.send({ type: 'text', content: textValue });
-    textInput.value = ''; // Clear input
+    conn.send({ type: 'text', content: val });
+    addTextToFeed(val, true);
+    input.value = '';
   }
 
-  function showReceivedText(text) {
-    document.getElementById('received-text-container').classList.remove('hidden');
-    document.getElementById('received-text').textContent = text;
-  }
-
-  function copyReceivedText() {
-    const text = document.getElementById('received-text').textContent;
-    navigator.clipboard.writeText(text);
-  }
-
-  function addFileToList(fileId, fileName = null, fileType = null) {
-    const fileList = document.getElementById('file-list');
+  function addTextToFeed(text, isSent) {
+    const feed = document.getElementById('feed');
     const item = document.createElement('div');
-    item.className = 'file-item';
+    item.className = `feed-item chat-msg ${isSent ? 'sent' : 'received'}`;
+    
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    
+    item.innerHTML = `
+      <div class="chat-header">
+        <span>${isSent ? 'Du' : 'Empfangen'} • ${time}</span>
+        <button class="copy-btn" onclick="navigator.clipboard.writeText(this.dataset.text)" data-text="${escapeHtml(text)}">📋 Kopieren</button>
+      </div>
+      <div class="chat-body">${escapeHtml(text)}</div>
+    `;
+    feed.prepend(item);
+  }
+
+  function addFileToFeed(fileId) {
+    const feed = document.getElementById('feed');
+    const fileData = receivingFiles[fileId];
+    const item = document.createElement('div');
+    item.className = 'feed-item';
     item.id = fileId;
 
-    let isReceiving = receivingFiles[fileId];
-    if (fileName && fileType) isReceiving = false; // Sent file scenario
-
     item.innerHTML = `
-      <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isReceiving ? receivingFiles[fileId].name : fileName}</span>
-      <div class="progress-container ${isReceiving ? '' : 'hidden'}" id="progress-container-${fileId}">
+      <div style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Empfange: ${fileData.name}</div>
+      <div class="progress-container" id="progress-container-${fileId}">
         <div class="progress-bar" id="progress-bar-${fileId}"></div>
       </div>
-      <div class="file-item-info ${isReceiving ? '' : 'hidden'}" id="progress-info-${fileId}">
-        <span id="bytes-${fileId}">0 MB / 0 MB</span>
+      <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;" id="progress-info-${fileId}">
+        <span id="bytes-${fileId}">0 MB</span>
         <span id="speed-${fileId}">0 MB/s</span>
       </div>
       <div id="file-content-${fileId}"></div>
     `;
-    fileList.prepend(item); // Add newest on top
+    feed.prepend(item);
+  }
+
+  function addSentFileToFeed(fileName) {
+    const feed = document.getElementById('feed');
+    const item = document.createElement('div');
+    item.className = 'feed-item chat-msg sent';
+    item.innerHTML = `
+      <div class="chat-header"><span>Gesendet</span></div>
+      <div style="font-weight: 600;">📁 ${escapeHtml(fileName)}</div>
+    `;
+    feed.prepend(item);
   }
 
   function updateProgress(fileId) {
@@ -356,9 +392,8 @@
       progressBar.style.width = percentage + '%';
 
       bytesSpan.innerText = `${(fileData.receivedBytes / (1024 * 1024)).toFixed(1)} MB / ${(fileData.size / (1024 * 1024)).toFixed(1)} MB`;
-
-      const timeElapsed = (Date.now() - fileData.startTime) / 1000; // seconds
-      const speed = (fileData.receivedBytes / (1024 * 1024) / timeElapsed).toFixed(1); // MB/s
+      const timeElapsed = (Date.now() - fileData.startTime) / 1000;
+      const speed = (fileData.receivedBytes / (1024 * 1024) / timeElapsed).toFixed(1);
       speedSpan.innerText = speed + ' MB/s';
     }
   }
@@ -370,22 +405,21 @@
 
     const blob = new Blob(fileData.chunks, { type: fileData.type });
     const url = URL.createObjectURL(blob);
-    
     const fileContent = document.getElementById('file-content-' + fileId);
 
     if (fileData.type.startsWith('image/')) {
       const img = document.createElement('img');
       img.src = url;
       fileContent.appendChild(img);
-    } else {
-      fileContent.innerHTML = `<span style="opacity: 0.6;">(Datei empfangen)</span>`;
     }
 
     fileContent.innerHTML += `<a href="${url}" download="${fileData.name}">Speichern 📥</a>`;
-    
-    // Confetti Animation for success
-    confetti({ particleCount: 100, spread: 70, origin: { y: 0.7 } });
-    delete receivingFiles[fileId]; // Clean up
+    confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+    delete receivingFiles[fileId];
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   function showScreen(id) {
