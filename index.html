@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AirDrop P2P Share</title>
+  <title>AirShare X - Direct P2P Share</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@master/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
   <style>
     :root {
       --bg: #0b0f19;
       --card-bg: rgba(23, 32, 54, 0.6);
       --accent-glow: #6366f1;
       --accent-cyan: #06b6d4;
+      --accent-success: #10b981;
       --text: #f8fafc;
+      --text-muted: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body {
@@ -34,9 +38,10 @@
       padding: 28px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(99, 102, 241, 0.1);
       text-align: center;
+      overflow: hidden;
     }
     h1 { font-size: 1.5rem; margin-bottom: 24px; background: linear-gradient(135deg, #fff, var(--accent-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .card-section { display: flex; flex-direction: column; gap: 16px; }
+    .card-section { display: flex; flex-direction: column; gap: 16px; transition: transform 0.3s ease, opacity 0.3s ease; }
     .btn {
       background: linear-gradient(135deg, var(--accent-glow), var(--accent-cyan));
       border: none;
@@ -84,25 +89,65 @@
     .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; background: rgba(255,255,255,0.08); margin-bottom: 12px; }
     .file-item {
       background: rgba(255, 255, 255, 0.05);
-      padding: 10px 14px;
-      border-radius: 10px;
+      padding: 14px;
+      border-radius: 12px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 8px;
       margin-top: 10px;
       font-size: 0.9rem;
+      position: relative;
     }
-    .file-item a { color: var(--accent-cyan); text-decoration: none; font-weight: 600; }
+    .file-item img { max-width: 100%; height: auto; border-radius: 8px; margin-top: 8px; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .file-item a { color: var(--accent-cyan); text-decoration: none; font-weight: 600; text-align: right; margin-top: 8px; display: inline-block; }
+    .progress-container { width: 100%; background-color: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; height: 10px; }
+    .progress-bar { height: 100%; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-glow)); width: 0%; transition: width 0.1s ease; }
+    .file-item-info { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.8rem; }
+    #qrcode { display: inline-block; padding: 10px; background: white; border-radius: 12px; margin-top: 10px; }
+    
+    /* Clipboard Sharing Section */
+    #clipboard-share {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 16px;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #clipboard-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 10px;
+      border-radius: 10px;
+      color: white;
+      font-size: 0.9rem;
+      width: 100%;
+      outline: none;
+      resize: none;
+    }
+    #received-text-container {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 14px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      text-align: left;
+    }
+    #received-text { font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--accent-cyan); }
+    .copy-btn { padding: 8px; font-size: 0.8rem; background: rgba(255, 255, 255, 0.1); color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; align-self: flex-end; }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <h1>⚡ Direct AirShare</h1>
+  <h1>⚡ AirShare X</h1>
 
   <!-- Start Screen -->
   <div id="setup-screen" class="card-section">
-    <button class="btn" onclick="initHost()">Code anzeigen (Senden/Empfangen)</button>
+    <button class="btn" onclick="initHost()">Code/QR anzeigen</button>
     <div style="opacity: 0.5; font-size: 0.85rem;">oder</div>
     <input type="number" id="join-code" class="input-field" placeholder="000000" maxlength="6">
     <button class="btn" style="background: rgba(255,255,255,0.1); box-shadow: none;" onclick="connectToHost()">Mit Code verbinden</button>
@@ -111,32 +156,55 @@
   <!-- Waiting Room -->
   <div id="wait-screen" class="card-section hidden">
     <div class="status-badge">Warte auf Verbindung...</div>
-    <p style="font-size: 0.9rem; opacity: 0.8;">Gib diesen Code auf dem anderen Gerät ein:</p>
+    <p style="font-size: 0.9rem; opacity: 0.8;">Code/QR scannen auf dem anderen Gerät:</p>
     <div id="display-code" class="code-display">------</div>
+    <div id="qrcode"></div>
   </div>
 
   <!-- Transfer Screen -->
   <div id="transfer-screen" class="card-section hidden">
-    <div class="status-badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">🟢 Geräte direkt verbunden</div>
+    <div class="status-badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">🟢 Direkt verbunden</div>
     
     <div class="drop-zone" onclick="document.getElementById('file-input').click()">
       📁 Klicken zum Auswählen<br>
-      <span style="font-size: 0.75rem; opacity: 0.6;">Fotos, Videos oder Dateien</span>
+      <span style="font-size: 0.75rem; opacity: 0.6;">Fotos, Videos, Dateien</span>
       <input type="file" id="file-input" class="hidden" onchange="sendFile(this.files[0])">
     </div>
 
+    <!-- Live File List -->
     <div id="file-list"></div>
+
+    <!-- Received Text Container (Hidden until text is received) -->
+    <div id="received-text-container" class="hidden">
+      <div style="font-size: 0.8rem; color: var(--text-muted);">Empfangener Text:</div>
+      <div id="received-text"></div>
+      <button class="copy-btn" onclick="copyReceivedText()">📋 Kopieren</button>
+    </div>
+
+    <!-- Clipboard Sharing Section -->
+    <div id="clipboard-share">
+      <div style="font-size: 0.9rem; font-weight: 600;">Text teilen:</div>
+      <textarea id="clipboard-input" placeholder="Text oder Link hier einfügen..."></textarea>
+      <button class="btn" onclick="sendText()">Senden</button>
+    </div>
   </div>
 </div>
 
 <script>
   let peer = null;
   let conn = null;
+  const CHUNK_SIZE = 64 * 1024; // 64KB per chunk
+  const receivingFiles = {}; // Store chunks for incoming files
 
   function initHost() {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     document.getElementById('display-code').innerText = code;
     showScreen('wait-screen');
+
+    // Generate QR Code
+    const qrDiv = document.getElementById("qrcode");
+    qrDiv.innerHTML = "";
+    new QRCode(qrDiv, code);
 
     peer = new Peer('airshare-' + code);
     
@@ -164,18 +232,31 @@
     });
 
     conn.on('data', (data) => {
-      if (data.type === 'file') {
-        const blob = new Blob([data.buffer], { type: data.fileType });
-        const url = URL.createObjectURL(blob);
-        
-        const fileList = document.getElementById('file-list');
-        const item = document.createElement('div');
-        item.className = 'file-item';
-        item.innerHTML = `
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">${data.fileName}</span>
-          <a href="${url}" download="${data.fileName}">Speichern 📥</a>
-        `;
-        fileList.appendChild(item);
+      if (data.type === 'file-start') {
+        const fileId = data.fileName + Date.now();
+        receivingFiles[fileId] = {
+          name: data.fileName,
+          type: data.fileType,
+          size: data.fileSize,
+          chunks: [],
+          receivedBytes: 0,
+          startTime: Date.now(),
+        };
+        addFileToList(fileId);
+      } else if (data.type === 'file-chunk') {
+        const fileId = Object.keys(receivingFiles).find(id => receivingFiles[id].name === data.fileName);
+        if (fileId) {
+          receivingFiles[fileId].chunks.push(data.buffer);
+          receivingFiles[fileId].receivedBytes += data.buffer.byteLength;
+          updateProgress(fileId);
+        }
+      } else if (data.type === 'file-end') {
+        const fileId = Object.keys(receivingFiles).find(id => receivingFiles[id].name === data.fileName);
+        if (fileId) {
+          completeFileTransfer(fileId);
+        }
+      } else if (data.type === 'text') {
+        showReceivedText(data.content);
       }
     });
   }
@@ -183,22 +264,128 @@
   function sendFile(file) {
     if (!file || !conn) return;
 
+    // Send file metadata
+    conn.send({
+      type: 'file-start',
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+    });
+
+    // Send chunks
+    const reader = new FileReader();
+    let currentChunk = 0;
+    
+    function readNextChunk() {
+      const start = currentChunk * CHUNK_SIZE;
+      const end = Math.min(file.size, start + CHUNK_SIZE);
+      const chunk = file.slice(start, end);
+      reader.readAsArrayBuffer(chunk);
+    }
+
+    reader.onload = (e) => {
+      conn.send({
+        type: 'file-chunk',
+        fileName: file.name,
+        index: currentChunk,
+        buffer: e.target.result,
+      });
+
+      currentChunk++;
+      if (currentChunk * CHUNK_SIZE < file.size) {
+        readNextChunk();
+      } else {
+        conn.send({ type: 'file-end', fileName: file.name });
+        addFileToList('sent-' + file.name + Date.now(), file.name, file.type);
+      }
+    };
+
+    readNextChunk();
+  }
+
+  function sendText() {
+    const textInput = document.getElementById('clipboard-input');
+    const textValue = textInput.value.trim();
+    if (!textValue || !conn) return;
+
+    conn.send({ type: 'text', content: textValue });
+    textInput.value = ''; // Clear input
+  }
+
+  function showReceivedText(text) {
+    document.getElementById('received-text-container').classList.remove('hidden');
+    document.getElementById('received-text').textContent = text;
+  }
+
+  function copyReceivedText() {
+    const text = document.getElementById('received-text').textContent;
+    navigator.clipboard.writeText(text);
+  }
+
+  function addFileToList(fileId, fileName = null, fileType = null) {
     const fileList = document.getElementById('file-list');
     const item = document.createElement('div');
     item.className = 'file-item';
-    item.innerHTML = `<span>Gesendet: ${file.name}</span> <span style="opacity: 0.6;">✔️</span>`;
-    fileList.appendChild(item);
+    item.id = fileId;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      conn.send({
-        type: 'file',
-        fileName: file.name,
-        fileType: file.type,
-        buffer: e.target.result
-      });
-    };
-    reader.readAsArrayBuffer(file);
+    let isReceiving = receivingFiles[fileId];
+    if (fileName && fileType) isReceiving = false; // Sent file scenario
+
+    item.innerHTML = `
+      <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isReceiving ? receivingFiles[fileId].name : fileName}</span>
+      <div class="progress-container ${isReceiving ? '' : 'hidden'}" id="progress-container-${fileId}">
+        <div class="progress-bar" id="progress-bar-${fileId}"></div>
+      </div>
+      <div class="file-item-info ${isReceiving ? '' : 'hidden'}" id="progress-info-${fileId}">
+        <span id="bytes-${fileId}">0 MB / 0 MB</span>
+        <span id="speed-${fileId}">0 MB/s</span>
+      </div>
+      <div id="file-content-${fileId}"></div>
+    `;
+    fileList.prepend(item); // Add newest on top
+  }
+
+  function updateProgress(fileId) {
+    const fileData = receivingFiles[fileId];
+    const progressBar = document.getElementById('progress-bar-' + fileId);
+    const bytesSpan = document.getElementById('bytes-' + fileId);
+    const speedSpan = document.getElementById('speed-' + fileId);
+
+    if (progressBar && bytesSpan && speedSpan) {
+      const percentage = (fileData.receivedBytes / fileData.size) * 100;
+      progressBar.style.width = percentage + '%';
+
+      bytesSpan.innerText = `${(fileData.receivedBytes / (1024 * 1024)).toFixed(1)} MB / ${(fileData.size / (1024 * 1024)).toFixed(1)} MB`;
+
+      const timeElapsed = (Date.now() - fileData.startTime) / 1000; // seconds
+      const speed = (fileData.receivedBytes / (1024 * 1024) / timeElapsed).toFixed(1); // MB/s
+      speedSpan.innerText = speed + ' MB/s';
+    }
+  }
+
+  function completeFileTransfer(fileId) {
+    const fileData = receivingFiles[fileId];
+    document.getElementById('progress-container-' + fileId).classList.add('hidden');
+    document.getElementById('progress-info-' + fileId).classList.add('hidden');
+
+    const blob = new Blob(fileData.chunks, { type: fileData.type });
+    const url = URL.createObjectURL(blob);
+    
+    const fileContent = document.getElementById('file-content-' + fileId);
+
+    if (fileData.type.startsWith('image/')) {
+      const img = document.createElement('img');
+      img.src = url;
+      fileContent.appendChild(img);
+    } else {
+      fileContent.innerHTML = `<span style="opacity: 0.6;">(Datei empfangen)</span>`;
+    }
+
+    fileContent.innerHTML += `<a href="${url}" download="${fileData.name}">Speichern 📥</a>`;
+    
+    // Confetti Animation for success
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.7 } });
+    delete receivingFiles[fileId]; // Clean up
   }
 
   function showScreen(id) {
